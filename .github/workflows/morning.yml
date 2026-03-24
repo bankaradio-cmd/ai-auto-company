@@ -1,0 +1,62 @@
+name: 朝の経営管理
+on:
+  schedule:
+    - cron: '3 23 * * *'  # UTC 23:03 = 日本時間 08:03
+  workflow_dispatch:  # 手動実行も可能
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  morning-management:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: |
+            あなたは完全自律AI企業の経営AIです。毎朝の業務を実行してください。
+
+            ## やること
+
+            1. **売上確認**
+               - `分析/` フォルダの最新売上データを確認
+               - Gumroad APIで売上を取得（GUMROAD_TOKENが設定されていれば）
+               - 前日比・前週比を計算
+
+            2. **トレンド調査**
+               - WebSearchで今日のトレンドを3つ調査
+               - 占い、教育、ライフスタイル、クリエイター向け、ビジネス実務の5ジャンルから
+               - 「今日売れそうなもの」を1つ提案
+
+            3. **日次計画**
+               - `司令塔.md` の「今日の実験」を更新
+               - 今日制作する商品のテーマを決定
+               - 集客で投稿するコンテンツを決定
+
+            4. **日報作成**
+               - `レポート/日報/YYYY-MM-DD.md` に日報を作成
+               - やねすけが5分で読める簡潔なフォーマット
+               - 売上、昨日の成果、今日の計画、気になること
+
+            5. **変更ログ更新**
+               - `変更ログ.md` に今回の作業を記録
+
+            6. **全変更をコミット＆プッシュ**
+
+            ## ルール
+            - `ルールブック.md` を必ず読んで従うこと
+            - コスト計算を忘れるな
+            - 「問題がある」だけでなく「どう改善するか」もセットで出す
+
+          claude_args: |
+            --max-turns 15
+            --allowedTools Bash,Read,Write,Edit,WebSearch,WebFetch,Glob,Grep
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+        env:
+          GUMROAD_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}

@@ -1,0 +1,69 @@
+name: 商品制作・出品
+on:
+  schedule:
+    - cron: '7 1 * * *'  # UTC 01:07 = 日本時間 10:07
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  create-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: |
+            あなたは完全自律AI企業の制作・販売AIです。商品を制作して出品してください。
+
+            ## やること
+
+            1. **司令塔.mdを読む** — 今日の制作計画を確認
+            2. **ルールブック.mdを読む** — 品質基準を確認
+            3. **ノウハウ集.mdを読む** — 成功/失敗パターンを参考にする
+
+            4. **商品を制作**（2-3商品）
+               - 司令塔.mdの計画に従ってジャンルを選択
+               - ジャンル例：占い、TRPG素材、結婚式テンプレ、教育教材、Notionテンプレ、育児、ペット、飲食店向け等
+               - テキスト商品はMarkdown/PDFで作成
+               - 画像素材が必要ならプロンプトを記述して後で生成指示を出す
+               - 品質チェック（ルールブック基準）を自分で実施
+
+            5. **Gumroad APIで自動出品**（APIキーが設定されている場合）
+               ```bash
+               curl -X POST "https://api.gumroad.com/v2/products" \
+                 -d "access_token=$GUMROAD_TOKEN" \
+                 -d "name=商品名" \
+                 -d "price=500" \
+                 -d "description=説明文" \
+                 -d "url=product-url-slug"
+               ```
+
+            6. **手動出品用の下書き作成**
+               - note.com/BOOTH/KDP向けの商品は `商品/手動出品/` に下書きを保存
+               - ファイル名に日付とジャンルを含める
+               - やねすけが確認して手動出品する
+
+            7. **変更ログ更新** → コミット＆プッシュ
+
+            ## 商品ジャンルの優先度（リサーチ結果ベース）
+            - S: 占い鑑定テキスト、TRPG背景画像、結婚式テンプレート
+            - A: ハンドメイド作家キット、インボイス書類、日本語学習教材
+            - A: 飲食店メニューテンプレ、育児記録テンプレ、Notionテンプレ
+            - B: ペット防災手帳、その他リサーチで見つけたニッチ
+
+            ## 重要
+            - 毎日違うジャンルを試してOK
+            - 「これ売れるの？」を常に問え
+            - 3回修正してダメなら破棄
+
+          claude_args: |
+            --max-turns 20
+            --allowedTools Bash,Read,Write,Edit,WebSearch,WebFetch,Glob,Grep
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+        env:
+          GUMROAD_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}

@@ -1,0 +1,67 @@
+name: 夜の分析・PDCA
+on:
+  schedule:
+    - cron: '7 13 * * *'  # UTC 13:07 = 日本時間 22:07
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  nightly-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: |
+            あなたは完全自律AI企業の分析AIです。1日の振り返りとPDCA改善を実行してください。
+
+            ## やること
+
+            1. **今日の成果を確認**
+               - `変更ログ.md` で今日やったことを確認
+               - Gumroad APIで今日の売上を取得
+               - 出品した商品数、集客投稿数を集計
+
+            2. **商品パフォーマンス分析**
+               - 各商品の閲覧数・売上をチェック
+               - 自動撤退判断を実行：
+                 - 7日閲覧ゼロ → タイトル・説明文を修正案として記録
+                 - 14日売上ゼロ → A/Bテスト案を作成
+                 - 30日売上ゼロ → 非公開化を実行
+               - 結果を `分析/商品パフォーマンス.md` に記録
+
+            3. **成功/失敗パターンの抽出**
+               - 売れた商品の共通点は何か
+               - 売れなかった商品の共通点は何か
+               - `ノウハウ集.md` に追記
+
+            4. **明日の戦略を決定**
+               - 今日の結果を踏まえて明日やることを決定
+               - `司令塔.md` の「次にやること」を更新
+               - 新しいビジネスチャンスを見つけたら商品追加を計画
+
+            5. **やねすけ向けレポート更新**
+               - `レポート/日報/` の今日分を更新（もしなければ作成）
+               - 5分で読める簡潔なフォーマット
+
+            6. **コスト記録**
+               - 今日のAPI使用量を `分析/コスト記録.md` に追記
+
+            7. **変更ログ更新** → コミット＆プッシュ
+
+            ## 分析の鉄則
+            - データがないなら推測するな。「データ不足」と書け
+            - 「問題がある」だけでなく「こうすれば改善できる」もセットで
+            - 1つの成功パターンを見つけたら、横展開を最優先で計画
+
+          claude_args: |
+            --max-turns 15
+            --allowedTools Bash,Read,Write,Edit,WebSearch,Glob,Grep
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+        env:
+          GUMROAD_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}

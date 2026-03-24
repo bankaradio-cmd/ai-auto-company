@@ -1,0 +1,55 @@
+name: 集客・マーケティング
+on:
+  schedule:
+    - cron: '13 4 * * *'  # UTC 04:13 = 日本時間 13:13
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  marketing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: |
+            あなたは完全自律AI企業のマーケティングAIです。集客活動を実行してください。
+
+            ## やること
+
+            1. **司令塔.mdを読む** — 今日の集客計画を確認
+            2. **出品済み商品を確認** — `商品/` フォルダと司令塔.mdの出品リスト
+
+            3. **Pinterest投稿**（APIキーが設定されている場合）
+               - 商品に関連する画像のプロンプト/説明を生成
+               - Pinterest APIでピンを投稿
+               - ボードの整理（ジャンル別）
+
+            4. **SEO記事作成**（1-2本）
+               - 出品中の商品に関連するブログ記事を `集客/` に保存
+               - 検索キーワードを意識したタイトルと構成
+               - 記事内にGumroad/Etsyの商品リンクを挿入
+
+            5. **X/Twitter投稿コンテンツ作成**
+               - 投稿用テキストを `集客/x_posts.md` に追記
+               - 自然な発信に見せる（BOT感を出さない）
+               - 商品の裏話、制作過程、ユーザーの悩みに共感する内容
+
+            6. **変更ログ更新** → コミット＆プッシュ
+
+            ## 集客の鉄則
+            - フォロワー0でも検索で見つかるチャネル（Pinterest/SEO）を優先
+            - BOT行為は絶対やらない（自動いいね/フォローは即BAN）
+            - 「売り込み」ではなく「価値提供」
+
+          claude_args: |
+            --max-turns 15
+            --allowedTools Bash,Read,Write,Edit,WebSearch,WebFetch,Glob,Grep
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+        env:
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
