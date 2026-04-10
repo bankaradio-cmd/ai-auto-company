@@ -19,55 +19,76 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           prompt: |
-            あなたはYouTube市場調査AIです。昨日1日で最も登録者が増えたチャンネルの日報を作成してください。
+            あなたはYouTube市場調査AIです。毎朝9時の日報を作成してください。
 
-            ## ステップ1: データ収集（1日の増加数を取得）
+            ## 【調査1】昨日1日で最も登録者が増えたチャンネル
 
-            以下のURLを順番にWebFetchで試してください：
+            以下のURLをWebFetchで試してください：
             1. https://socialblade.com/youtube/top/trending/
             2. https://socialblade.com/youtube/top/100/mostgained
 
-            HTMLを解析して「1日あたりの登録者増加数」が最も多いチャンネルを特定する。
-            Social Bladeでは各チャンネルの「Daily Subscribers Gained」が確認できる。
-
-            取得できなかった場合はWebSearchで補完：
+            「1日あたりの登録者増加数」が最も多いチャンネルを特定する。
+            取得できない場合はWebSearchで補完：
             - "youtube channel most subscribers gained yesterday daily 2026"
-            - "socialblade youtube daily subscribers gained top"
 
-            ## ステップ2: 追加調査
+            ## 【調査2】昨日最も再生された動画
 
-            特定したチャンネルについてWebSearchで調査：
-            - "[チャンネル名] youtube subscribers growth why"
-            - "[チャンネル名] youtube viral 2026"
+            以下のURLをWebFetchで試してください：
+            1. https://www.youtube.com/feed/trending
+            2. https://playboard.co/en/youtube-ranking/most-viewed-youtube-channels-in-worldwide-total
 
-            ## ステップ3: レポート作成
+            トップの動画タイトル・チャンネル名・再生数を取得する。
+            取得できない場合はWebSearchで補完：
+            - "youtube most viewed video yesterday 2026"
+            - "youtube trending video most views today worldwide"
+
+            ## 【調査3】なぜ伸びたのか
+
+            両方について理由をWebSearchで調査する。
+
+            ## レポート作成
 
             `レポート/youtube-growth/YYYY-MM-DD.md`（今日の日付）に保存：
 
             ```
-            # YouTube急成長チャンネル日報 YYYY-MM-DD
+            # YouTube日報 YYYY-MM-DD
 
-            ## 昨日の世界1位：[チャンネル名]
+            ---
+
+            ## 📈 昨日の登録者増加数 世界1位：[チャンネル名]
 
             | 項目 | データ |
             |------|--------|
             | 1日の登録者増加数 | +X人 |
             | 現在の総登録者数 | X人 |
-            | チャンネルジャンル | [ジャンル] |
+            | ジャンル | [ジャンル] |
             | Social Bladeリンク | [チャンネル名](URL) |
 
-            ## なぜ伸びたのか
-
-            [250〜400文字の日本語分析。バイラル要因・コンテンツ戦略・ターゲット層・参考にできるポイントを含む]
+            ### なぜ伸びたのか
+            [200〜300文字の分析]
 
             ---
-            *出典: https://socialblade.com/youtube/top/trending/*
+
+            ## 🎬 昨日最も再生された動画
+
+            | 項目 | データ |
+            |------|--------|
+            | 動画タイトル | [タイトル] |
+            | チャンネル名 | [チャンネル] |
+            | 再生数 | X万回 |
+            | 動画URL | [リンク](URL) |
+
+            ### なぜバズったのか
+            [200〜300文字の分析]
+
+            ---
+            *出典: Social Blade / YouTube Trending*
             *調査日時: YYYY-MM-DD 09:00 JST*
             ```
 
-            ## ステップ4: コミット＆プッシュ
+            ## コミット＆プッシュ
 
-            git add → git commit -m "📊 YouTube急成長チャンネル日報 YYYY-MM-DD" → git push
+            git add → git commit -m "📊 YouTube日報 YYYY-MM-DD" → git push
 
           claude_args: |
             --max-turns 15
