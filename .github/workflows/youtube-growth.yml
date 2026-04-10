@@ -19,46 +19,49 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           prompt: |
-            あなたはYouTube市場調査AIです。今日の急成長チャンネル日報を作成してください。
+            あなたはYouTube市場調査AIです。昨日1日で最も登録者が増えたチャンネルの日報を作成してください。
 
-            ## ステップ1: データ収集
+            ## ステップ1: データ収集（1日の増加数を取得）
 
-            以下のURLをWebFetchで取得してください：
-            - https://socialblade.com/youtube/top/100/mostgained
+            以下のURLを順番にWebFetchで試してください：
+            1. https://socialblade.com/youtube/top/trending/
+            2. https://socialblade.com/youtube/top/100/mostgained
 
-            取得できた場合：HTMLを解析して1位のチャンネル名・登録者数・30日間増加数を特定する。
+            HTMLを解析して「1日あたりの登録者増加数」が最も多いチャンネルを特定する。
+            Social Bladeでは各チャンネルの「Daily Subscribers Gained」が確認できる。
 
-            取得できなかった場合：WebSearchで以下を検索して情報を補完する：
-            - "youtube most subscribers gained 30 days socialblade"
-            - "[チャンネル名] youtube growth reason subscribers"
+            取得できなかった場合はWebSearchで補完：
+            - "youtube channel most subscribers gained yesterday daily 2026"
+            - "socialblade youtube daily subscribers gained top"
 
             ## ステップ2: 追加調査
 
-            1位のチャンネルについて、なぜ急成長したのかをWebSearchで調査する：
-            - "[チャンネル名] youtube なぜ伸びた subscribers growth"
-            - "[チャンネル名] youtube viral trending"
+            特定したチャンネルについてWebSearchで調査：
+            - "[チャンネル名] youtube subscribers growth why"
+            - "[チャンネル名] youtube viral 2026"
 
             ## ステップ3: レポート作成
 
-            `レポート/youtube-growth/YYYY-MM-DD.md`（今日の日付）に以下のフォーマットで保存：
+            `レポート/youtube-growth/YYYY-MM-DD.md`（今日の日付）に保存：
 
             ```
             # YouTube急成長チャンネル日報 YYYY-MM-DD
 
-            ## 今日の世界1位：[チャンネル名]
+            ## 昨日の世界1位：[チャンネル名]
 
             | 項目 | データ |
             |------|--------|
-            | 現在の登録者数 | X |
-            | 30日間の増加数 | +X |
+            | 1日の登録者増加数 | +X人 |
+            | 現在の総登録者数 | X人 |
+            | チャンネルジャンル | [ジャンル] |
             | Social Bladeリンク | [チャンネル名](URL) |
 
             ## なぜ伸びたのか
 
-            [250〜400文字の日本語分析。ジャンル・バイラル要因・ターゲット層・参考にできるポイントを含む]
+            [250〜400文字の日本語分析。バイラル要因・コンテンツ戦略・ターゲット層・参考にできるポイントを含む]
 
             ---
-            *出典: https://socialblade.com/youtube/top/100/mostgained*
+            *出典: https://socialblade.com/youtube/top/trending/*
             *調査日時: YYYY-MM-DD 09:00 JST*
             ```
 
