@@ -37,12 +37,13 @@ jobs:
 
       - name: YouTube急成長チャンネル調査を実行
         id: scraper
+        continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python scripts/youtube_growth_scraper.py
 
       - name: スクレイピング失敗時のフォールバック（claude-code-action）
-        if: failure() && steps.scraper.outcome == 'failure'
+        if: steps.scraper.outcome == 'failure'
         uses: anthropics/claude-code-action@v1
         with:
           prompt: |
@@ -52,8 +53,8 @@ jobs:
             ## タスク
 
             1. **WebSearch で情報収集**
-               - "site:socialblade.com youtube top gained 2025" で検索
-               - "youtube most subscribers gained today 2025" で検索
+               - "site:socialblade.com youtube top gained" で検索
+               - "youtube most subscribers gained this month" で検索
                - 過去30日間で最も登録者が増えたYouTubeチャンネルを特定する
 
             2. **WebFetch で確認**
