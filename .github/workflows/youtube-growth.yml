@@ -4,11 +4,6 @@ on:
   schedule:
     - cron: '0 0 * * *'  # UTC 00:00 = 日本時間 09:00
   workflow_dispatch:  # 手動実行も可能
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/youtube-growth.yml'
 
 permissions:
   contents: write
