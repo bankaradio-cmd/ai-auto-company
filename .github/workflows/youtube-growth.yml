@@ -1,0 +1,91 @@
+name: YouTube急成長チャンネル調査（毎朝9時JST）
+
+on:
+  schedule:
+    - cron: '0 0 * * *'  # UTC 00:00 = 日本時間 09:00
+  workflow_dispatch:  # 手動実行も可能
+
+permissions:
+  contents: write
+
+jobs:
+  youtube-growth-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 セットアップ
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 依存パッケージのインストール
+        run: |
+          pip install --quiet \
+            anthropic \
+            cloudscraper \
+            beautifulsoup4 \
+            requests
+
+      - name: YouTube急成長チャンネル調査を実行
+        id: scraper
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python scripts/youtube_growth_scraper.py
+
+      - name: スクレイピング失敗時のフォールバック（claude-code-action）
+        if: failure() && steps.scraper.outcome == 'failure'
+        uses: anthropics/claude-code-action@v1
+        with:
+          prompt: |
+            YouTube急成長チャンネルのスクレイピングに失敗しました。
+            WebSearch と WebFetch を使って代替手段で情報を取得してください。
+
+            ## タスク
+
+            1. **WebSearch で情報収集**
+               - "site:socialblade.com youtube top gained 2025" で検索
+               - "youtube most subscribers gained today 2025" で検索
+               - 過去30日間で最も登録者が増えたYouTubeチャンネルを特定する
+
+            2. **WebFetch で確認**
+               - https://socialblade.com/youtube/top/100/mostgained を取得
+               - データが取れない場合は代替ソース（playboard.co等）を試す
+
+            3. **レポート作成**
+               - `レポート/youtube-growth/` に今日の日付でレポートを保存
+               - フォーマット:
+                 ```
+                 # YouTube急成長チャンネル日報 YYYY-MM-DD
+                 ## 今日の世界1位：[チャンネル名]
+                 | 現在の登録者数 | X |
+                 | 30日間の増加数 | +X |
+                 ## なぜ伸びたのか
+                 [200〜400文字の分析]
+                 ---
+                 *調査日時: YYYY-MM-DD 09:00 JST*
+                 ```
+
+            4. **コミット＆プッシュ**
+
+          claude_args: |
+            --max-turns 10
+            --allowedTools Bash,Read,Write,Edit,WebSearch,WebFetch,Glob,Grep
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: レポートをコミット＆プッシュ
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add レポート/youtube-growth/ 2>/dev/null || true
+          if git diff --staged --quiet; then
+            echo "[INFO] 変更なし。スキップします。"
+          else
+            git commit -m "📊 YouTube急成長チャンネル日報 $(TZ=Asia/Tokyo date +%Y-%m-%d)"
+            git push origin HEAD
+            echo "[INFO] プッシュ完了"
+          fi
