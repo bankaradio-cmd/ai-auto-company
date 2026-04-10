@@ -3,7 +3,7 @@ name: YouTube急成長チャンネル調査（毎朝9時JST）
 on:
   schedule:
     - cron: '0 0 * * *'  # UTC 00:00 = 日本時間 09:00
-  workflow_dispatch:  # 手動実行も可能
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -11,82 +11,62 @@ permissions:
 jobs:
   youtube-growth-report:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
-      - name: チェックアウト
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Python 3.11 セットアップ
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: 依存パッケージのインストール
-        run: |
-          pip install --quiet \
-            anthropic \
-            cloudscraper \
-            beautifulsoup4 \
-            requests
-
-      - name: YouTube急成長チャンネル調査を実行
-        id: scraper
-        continue-on-error: true
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python scripts/youtube_growth_scraper.py
-
-      - name: スクレイピング失敗時のフォールバック（claude-code-action）
-        if: steps.scraper.outcome == 'failure'
-        uses: anthropics/claude-code-action@v1
+      - uses: anthropics/claude-code-action@v1
         with:
           prompt: |
-            YouTube急成長チャンネルのスクレイピングに失敗しました。
-            WebSearch と WebFetch を使って代替手段で情報を取得してください。
+            あなたはYouTube市場調査AIです。今日の急成長チャンネル日報を作成してください。
 
-            ## タスク
+            ## ステップ1: データ収集
 
-            1. **WebSearch で情報収集**
-               - "site:socialblade.com youtube top gained" で検索
-               - "youtube most subscribers gained this month" で検索
-               - 過去30日間で最も登録者が増えたYouTubeチャンネルを特定する
+            以下のURLをWebFetchで取得してください：
+            - https://socialblade.com/youtube/top/100/mostgained
 
-            2. **WebFetch で確認**
-               - https://socialblade.com/youtube/top/100/mostgained を取得
-               - データが取れない場合は代替ソース（playboard.co等）を試す
+            取得できた場合：HTMLを解析して1位のチャンネル名・登録者数・30日間増加数を特定する。
 
-            3. **レポート作成**
-               - `レポート/youtube-growth/` に今日の日付でレポートを保存
-               - フォーマット:
-                 ```
-                 # YouTube急成長チャンネル日報 YYYY-MM-DD
-                 ## 今日の世界1位：[チャンネル名]
-                 | 現在の登録者数 | X |
-                 | 30日間の増加数 | +X |
-                 ## なぜ伸びたのか
-                 [200〜400文字の分析]
-                 ---
-                 *調査日時: YYYY-MM-DD 09:00 JST*
-                 ```
+            取得できなかった場合：WebSearchで以下を検索して情報を補完する：
+            - "youtube most subscribers gained 30 days socialblade"
+            - "[チャンネル名] youtube growth reason subscribers"
 
-            4. **コミット＆プッシュ**
+            ## ステップ2: 追加調査
+
+            1位のチャンネルについて、なぜ急成長したのかをWebSearchで調査する：
+            - "[チャンネル名] youtube なぜ伸びた subscribers growth"
+            - "[チャンネル名] youtube viral trending"
+
+            ## ステップ3: レポート作成
+
+            `レポート/youtube-growth/YYYY-MM-DD.md`（今日の日付）に以下のフォーマットで保存：
+
+            ```
+            # YouTube急成長チャンネル日報 YYYY-MM-DD
+
+            ## 今日の世界1位：[チャンネル名]
+
+            | 項目 | データ |
+            |------|--------|
+            | 現在の登録者数 | X |
+            | 30日間の増加数 | +X |
+            | Social Bladeリンク | [チャンネル名](URL) |
+
+            ## なぜ伸びたのか
+
+            [250〜400文字の日本語分析。ジャンル・バイラル要因・ターゲット層・参考にできるポイントを含む]
+
+            ---
+            *出典: https://socialblade.com/youtube/top/100/mostgained*
+            *調査日時: YYYY-MM-DD 09:00 JST*
+            ```
+
+            ## ステップ4: コミット＆プッシュ
+
+            git add → git commit -m "📊 YouTube急成長チャンネル日報 YYYY-MM-DD" → git push
 
           claude_args: |
-            --max-turns 10
+            --max-turns 15
             --allowedTools Bash,Read,Write,Edit,WebSearch,WebFetch,Glob,Grep
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-
-      - name: レポートをコミット＆プッシュ
-        if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add レポート/youtube-growth/ 2>/dev/null || true
-          if git diff --staged --quiet; then
-            echo "[INFO] 変更なし。スキップします。"
-          else
-            git commit -m "📊 YouTube急成長チャンネル日報 $(TZ=Asia/Tokyo date +%Y-%m-%d)"
-            git push origin HEAD
-            echo "[INFO] プッシュ完了"
-          fi
