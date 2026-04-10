@@ -94,10 +94,12 @@ def extract_channels(html: str) -> list[dict]:
                         "raw_data": [c.get_text(strip=True) for c in cells],
                     })
 
-    # アプローチ 3: 正規表現フォールバック
+    # アプローチ 3: 正規表現フォールバック（c/u/channel/user すべてに対応）
     if not channels:
         print("[WARN] 標準セレクタ失敗。正規表現フォールバックを使用")
-        pattern = re.compile(r'href="(/youtube/[cu]/[^"]+)"[^>]*>\s*([^\s<][^<]{1,60})\s*</a>')
+        pattern = re.compile(
+            r'href="(/youtube/(?:c|u|channel|user)/[^"]+)"[^>]*>\s*([^\s<][^<]{1,60})\s*</a>'
+        )
         matches = pattern.findall(html)
         seen = set()
         for href, name in matches[:20]:
