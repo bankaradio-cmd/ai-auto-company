@@ -2,7 +2,7 @@ name: YouTube急成長チャンネル調査（毎朝9時JST）
 
 on:
   schedule:
-    - cron: '0 0 * * *'  # UTC 00:00 = 日本時間 09:00
+    - cron: '0 4 * * *'  # テスト用：一時的にUTC 04:00に設定
   workflow_dispatch:
 
 permissions:
